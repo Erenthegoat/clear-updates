@@ -1,3 +1,3 @@
 version=3
 url=https://github.com/Erenthegoat/clear-updates/releases/latest/download/clear.exe
-sha256=ed1b0c9899522340665a8133dd815927888f46da2825f2a759c093b9513af9a8
+sha256=f5ddcc9f9179c49a78ae987f411d59a476c1d25bdc8ae9c04228c35637c18240

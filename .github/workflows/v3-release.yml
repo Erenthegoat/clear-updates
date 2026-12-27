@@ -1,0 +1,49 @@
+name: v3-release
+
+on:
+  push:
+    paths:
+      - '.v3build/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build message box exe
+        shell: cmd
+        run: |
+          cl /nologo /O1 /MT /W3 .v3build\main.c /Fe:.v3build\clear.exe /link /SUBSYSTEM:WINDOWS user32.lib
+          if errorlevel 1 exit /b 1
+
+      - name: Make update.txt
+        shell: pwsh
+        run: |
+          $exe = Get-Item .v3build\clear.exe
+          $h = (Get-FileHash $exe.FullName -Algorithm SHA256).Hash.ToLower()
+          $lines = @(
+            'version=3',
+            'url=https://github.com/Erenthegoat/clear-updates/releases/latest/download/clear.exe',
+            "sha256=$h"
+          )
+          [System.IO.File]::WriteAllText("$PWD\.v3build\update.txt", ($lines -join "`n") + "`n")
+          Write-Host "size=$($exe.Length) sha256=$h"
+          if ($exe.Length -lt 65536) { throw "exe too small for the updater" }
+
+      - name: Upload release assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v3 .v3build\clear.exe --clobber --repo ${{ github.repository }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release upload v3 .v3build\update.txt --clobber --repo ${{ github.repository }}
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          gh release view v3 --repo ${{ github.repository }} --json assets
